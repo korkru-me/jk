@@ -15,6 +15,7 @@ import { fileAssignmentDescription, fileAssignmentGroupSettings, fileAssignmentQ
 import { exerciseGroupResultSource, readExerciseGroupContext } from '@/lib/exercise-group.server'
 import type { ExerciseGroupSelection } from '@/lib/exercise-group'
 import { getSessionUser } from '@/lib/auth/session-user'
+import { classifySubmissionTiming, type AssignmentLateBand } from '@/lib/late-submission'
 
 function instructionStorageOrigin(): string | null {
   try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').origin } catch { return null }
@@ -180,7 +181,7 @@ async function ownFileAssignment(assignmentId: string) {
   if (!user) return { error: 'ไม่ได้เข้าสู่ระบบ' } as const
   const admin = createAdminClient()
   if (!await studentHasAssignment(admin, assignmentId, user.id)) return { error: 'คุณไม่มีสิทธิ์เข้าถึงงานนี้' } as const
-  const { data: assignment } = await admin.from('assignments').select('id, title, description, question_ids, classroom_id, status, start_at, due_at, end_at, submission_mode')
+  const { data: assignment } = await admin.from('assignments').select('id, title, description, question_ids, classroom_id, status, start_at, due_at, end_at, late_bands, submission_mode')
     .eq('id', assignmentId).neq('status', 'draft').maybeSingle()
   if (!assignment || !isFileAssignment(assignment) || assignment.question_ids.length !== 1) return { error: 'ไม่พบงานอัปโหลดไฟล์' } as const
   const { data: question } = await admin.from('questions').select('id, question_text, extra_data')
@@ -216,6 +217,17 @@ export async function readFileAssignment(assignmentId: string): Promise<{ view: 
     const profile = Array.isArray(row.users) ? row.users[0] : row.users
     return profile?.full_name || 'นักเรียน'
   })
+  // A personal extension moves this student's on-time line, as on the
+  // teacher's results page; a lookup failure only hides the timing badge.
+  const extension = submission?.submitted_at && assignment.due_at
+    ? await admin.from('assignment_extensions').select('extended_due_at, extended_end_at')
+        .eq('assignment_id', assignmentId).eq('student_id', user.id).maybeSingle()
+    : null
+  const timing = submission?.submitted_at && submission.status !== 'in_progress' && !extension?.error
+    ? classifySubmissionTiming({ dueAt: assignment.due_at, endAt: assignment.end_at,
+        bands: (assignment.late_bands ?? []) as AssignmentLateBand[], submittedAt: submission.submitted_at,
+        extendedDueAt: extension?.data?.extended_due_at ?? null, extendedEndAt: extension?.data?.extended_end_at ?? null })
+    : undefined
   return { view: {
     groupWork, groupMembers,
     id: assignment.id, title: assignment.title, classroomId: assignment.classroom_id,
@@ -224,6 +236,7 @@ export async function readFileAssignment(assignmentId: string): Promise<{ view: 
     startAt: assignment.start_at, dueAt: assignment.due_at, endAt: assignment.end_at, status: assignment.status,
     submission: submission && answer ? { id: submission.id, answerId: answer.id, status: submission.status,
       response, score: submission.status === 'graded' ? submission.total_score : null, submittedAt: submission.submitted_at } : null,
+    timing,
     withdrawalError: submission ? fileAssignmentWithdrawalError({ assignmentStatus: assignment.status,
       submissionMode: assignment.submission_mode,
       submissionStatus: submission.status, dueAt: assignment.due_at, endAt: assignment.end_at,

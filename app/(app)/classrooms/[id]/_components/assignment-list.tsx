@@ -16,7 +16,7 @@ import type { AssignmentCategory } from '@/lib/assignment-categories'
 import { isCompleted, type StudentAssignmentRow } from './assignment-status'
 import { studentAssignmentCardState } from './student-assignment-card-state'
 import { orderStudentClassroomWork } from '@/lib/student-classroom-work'
-import { studentWorkSeverity, STUDENT_WORK_STATUS_DESCRIPTION } from '@/lib/student-work-status'
+import { studentDeadline, studentWorkSeverity, STUDENT_WORK_STATUS_DESCRIPTION } from '@/lib/student-work-status'
 import { SEVERITY_DOT } from '@/lib/calendar-display'
 import { WorkStatusLegend } from '@/components/student/work-status-legend'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -121,8 +121,11 @@ export function AssignmentList({ assignments, categories, assignmentHrefs, initi
 function StudentAssignmentCard({ assignment: a, now, href }: { assignment: StudentAssignmentRow; now: number; href?: string }) {
   const state = studentAssignmentCardState(a, now)
   const completed = isCompleted(a)
-  const severity = studentWorkSeverity(a.end_at, completed, now)
-  const due = dueInfo(a.end_at, now)
+  const deadline = studentDeadline(a)
+  // After the on-time line, work stays open until end_at (late) or forever.
+  const closesLater = Boolean(a.due_at && (!a.end_at || Date.parse(a.end_at) > Date.parse(a.due_at)))
+  const severity = studentWorkSeverity(deadline, completed, now)
+  const due = dueInfo(deadline, now)
   const type = TYPE_CFG[a.file_submission ? 'file' : a.type] ?? TYPE_CFG.exam
   const passingThreshold = formatPassingThreshold(a.passing_type, a.passing_value)
   const sizeLabel = a.file_submission ? 'ส่งคำตอบไม่เกิน 10 ไฟล์' : assignmentSizeLabel(a)
@@ -139,7 +142,8 @@ function StudentAssignmentCard({ assignment: a, now, href }: { assignment: Stude
     a.duration_minutes != null ? `${a.duration_minutes} นาที` : null,
     passingThreshold ? `เกณฑ์ผ่าน ${passingThreshold}` : null,
     attemptLabel,
-    !completed ? a.end_at ? `กำหนดส่ง ${formatThaiDateTime(a.end_at)}` : 'ไม่มีกำหนดส่ง' : null,
+    !completed ? deadline ? `กำหนดส่ง ${formatThaiDateTime(deadline)}` : 'ไม่มีกำหนดส่ง' : null,
+    !completed && closesLater ? a.end_at ? `ส่งช้าได้ถึง ${formatThaiDateTime(a.end_at)}` : 'หลังกำหนดยังส่งได้ แต่นับว่าส่งช้า' : null,
     state.statusLabel,
     state.score ? `${a.has_in_progress ? 'คะแนนเดิม' : 'คะแนน'} ${state.score.total}/${state.score.max}` : null,
     state.pendingReview && a.has_in_progress ? 'คะแนนเดิมรอตรวจ' : null,
@@ -168,7 +172,7 @@ function StudentAssignmentCard({ assignment: a, now, href }: { assignment: Stude
           </div>
           <div className="flex h-5 min-w-0 items-center gap-1.5 text-xs">
             {completed ? <Badge variant="statusSuccess">ส่งแล้ว</Badge>
-              : <Badge variant={due.variant} title={a.end_at ? formatThaiDateTime(a.end_at) : undefined}>{due.label}</Badge>}
+              : <Badge variant={due.variant} title={deadline ? formatThaiDateTime(deadline) : undefined}>{due.label}</Badge>}
             {state.pendingReview
               ? <Badge variant="statusWarning">{a.has_in_progress ? 'คะแนนเดิมรอตรวจ' : 'รอตรวจ'}</Badge>
               : !completed && shortStatus && <span className="min-w-0 truncate font-medium" title={state.statusLabel}>{shortStatus}</span>}

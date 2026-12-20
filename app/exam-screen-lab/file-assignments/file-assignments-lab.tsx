@@ -5,6 +5,7 @@ import { FileAssignmentForm } from '@/components/assignments/file-assignment-for
 import { FileAssignmentStudent } from '@/components/assignments/file-assignment-student'
 import { EMPTY_FILE_ASSIGNMENT_RESPONSE, fileAssignmentWithdrawalError, serializeFileAssignmentResponse, type FileAssignmentView } from '@/lib/file-assignment'
 import { SubmissionAnswerReview } from '@/components/student/submission-answer-review'
+import { classifySubmissionTiming, normalizeAssignmentLateSchedule } from '@/lib/late-submission'
 import { ShellClient } from '@/components/layout/shell-client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -28,11 +29,18 @@ export function FileAssignmentsLab({ serverNow, mode = 'context' }: { serverNow:
   const [expired, setExpired] = useState(false)
   const [recipientIds, setRecipientIds] = useState<string[]>([])
   const [groupViewer, setGroupViewer] = useState('ตัวแทน')
-  const current = view ? { ...view, withdrawalError: view.submission ? fileAssignmentWithdrawalError({
+  // "พ้นกำหนดส่ง" moves the on-time line an hour into the past, so a
+  // (re)submission from then on is classified late exactly as on the server.
+  const dueAt = view && (expired ? new Date(Date.parse(serverNow) - 3_600_000).toISOString() : view.dueAt)
+  const schedule = dueAt ? normalizeAssignmentLateSchedule({ dueAt, endAt: view?.endAt ?? null, bands: [{ starts_at: dueAt, label: 'ส่งช้า', color: 'orange' }] }, { requireClose: false }) : null
+  const current = view ? { ...view, dueAt, withdrawalError: view.submission ? fileAssignmentWithdrawalError({
     assignmentStatus: view.status, submissionStatus: view.submission.status,
-    dueAt: expired ? '2020-01-01T00:00:00Z' : view.dueAt, endAt: view.endAt,
+    dueAt, endAt: view.endAt,
     reviewed: view.submission.status === 'graded', submissionMode: view.groupWork ? 'group' : 'solo',
-  }, Date.parse(serverNow)) : null } : null
+  }, Date.parse(serverNow)) : null,
+    timing: view.submission?.submittedAt && dueAt && schedule && 'value' in schedule
+      ? classifySubmissionTiming({ dueAt, endAt: view.endAt, bands: schedule.value.bands, submittedAt: view.submission.submittedAt })
+      : undefined } : null
 
   return <ShellClient user={{ id: 'local-file-teacher', email: 'file-lab@example.invalid', full_name: 'ครูตัวอย่าง', role: 'teacher' }} initialUnreadCount={0} notificationsEnabled={false}>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -43,7 +51,7 @@ export function FileAssignmentsLab({ serverNow, mode = 'context' }: { serverNow:
           setView({ id: ASSIGNMENT, title: 'ใบงานฟิสิกส์ — ตัวอย่างแนบไฟล์', classroomId: CLASSROOM.id,
             instructions: '<p>อ่านใบงาน PDF แล้วแสดงวิธีทำในรูปแบบที่สะดวก</p>',
             attachments: ['/exam-screen-lab/grading-workspace/assets/file-0.pdf'], maxScore: 10,
-            status: 'published', startAt: null, dueAt: null, endAt: null, submission: null, withdrawalError: null })
+            status: 'published', startAt: null, dueAt: new Date(Date.parse(serverNow) + 2 * 86_400_000).toISOString(), endAt: null, submission: null, withdrawalError: null })
           setRole('student')
         }}>เปิดตัวอย่างงานพร้อม PDF</Button>
         {view && <><Button size="sm" variant="outline" onClick={() => setRole('student')}>มุมมองนักเรียน</Button><Button size="sm" variant="outline" onClick={() => setRole('teacher')}>มุมมองครูตรวจงาน</Button>
@@ -78,7 +86,7 @@ export function FileAssignmentsLab({ serverNow, mode = 'context' }: { serverNow:
     }} /> : current && role === 'student' ? <FileAssignmentStudent key={`${current.submission?.id}:${current.submission?.status}`} view={current} localOnly
       onStart={async () => { setView(value => ({ ...value!, submission: { id: '30000000-0000-4000-8000-000000000001', answerId: '40000000-0000-4000-8000-000000000001', status: 'in_progress', response: EMPTY_FILE_ASSIGNMENT_RESPONSE, score: null, submittedAt: null } })) }}
       onSave={async response => { setView(value => ({ ...value!, submission: { ...value!.submission!, response } })) }}
-      onSubmit={async group => { setView(value => ({ ...value!, submission: { ...value!.submission!, status: 'submitted', submittedAt: serverNow },
+      onSubmit={async group => { setView(value => ({ ...value!, submission: { ...value!.submission!, status: 'submitted', submittedAt: new Date().toISOString() },
         ...(group ? { groupMembers: ['ตัวแทน', ...value!.groupWork!.rooms.find(room => room.id === group.classroomId)!.students.filter(student => group.peers.includes(student.id)).map(student => student.name)] } : {}),
       })) }}
       onWithdraw={async () => { setView(value => ({ ...value!, submission: { ...value!.submission!, status: 'in_progress', submittedAt: null } })) }}

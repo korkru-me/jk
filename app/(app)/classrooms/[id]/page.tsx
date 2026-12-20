@@ -167,7 +167,7 @@ export default async function ClassroomDetailPage({
     const { data: assignmentRows } = assignmentIds.length > 0
       ? await admin
           .from('assignments')
-          .select('id, title, description, question_ids, random_question_count, completion_rule, streak_target, end_at, duration_minutes, type, max_attempts, score_strategy, retry_scope, passing_type, passing_value, display_max_score, show_results')
+          .select('id, title, description, question_ids, random_question_count, completion_rule, streak_target, due_at, end_at, duration_minutes, type, max_attempts, score_strategy, retry_scope, passing_type, passing_value, display_max_score, show_results')
           .in('id', assignmentIds)
           .eq('status', 'published')
           .order('end_at', { ascending: true, nullsFirst: false })
@@ -228,6 +228,7 @@ export default async function ClassroomDetailPage({
         random_question_count: a.random_question_count ?? null,
         completion_rule: a.completion_rule ?? null,
         streak_target: a.streak_target ?? null,
+        due_at: a.due_at ?? null,
         end_at: a.end_at,
         duration_minutes: a.duration_minutes,
         type: a.type,

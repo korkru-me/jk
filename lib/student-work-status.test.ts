@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { studentWorkSeverity } from './student-work-status'
+import { studentWorkSeverity, studentDeadline } from './student-work-status'
 
 const now = Date.parse('2026-10-14T10:00:00+07:00')
 describe('shared student card and calendar urgency', () => {
@@ -15,5 +15,18 @@ describe('shared student card and calendar urgency', () => {
   it.each([null, 'invalid'])('work without a valid deadline remains pending', endAt => {
     expect(studentWorkSeverity(endAt, false, now)).toBe('later')
     expect(studentWorkSeverity(endAt, true, now)).toBe('done')
+  })
+})
+
+describe('studentDeadline', () => {
+  it('prefers the on-time line over the hard close', () => {
+    expect(studentDeadline({ due_at: '2026-12-20T10:00:00Z', end_at: '2026-12-25T10:00:00Z' })).toBe('2026-12-20T10:00:00Z')
+  })
+  it('shows a due-only file assignment as having a deadline', () => {
+    expect(studentDeadline({ due_at: '2026-12-20T10:00:00Z', end_at: null })).toBe('2026-12-20T10:00:00Z')
+  })
+  it('falls back to the close time, then to no deadline', () => {
+    expect(studentDeadline({ end_at: '2026-12-25T10:00:00Z' })).toBe('2026-12-25T10:00:00Z')
+    expect(studentDeadline({ due_at: null, end_at: null })).toBeNull()
   })
 })

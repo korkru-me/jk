@@ -1,4 +1,4 @@
-import { normalizeAssignmentLateSchedule } from './late-submission'
+import { normalizeAssignmentLateSchedule, type SubmissionTiming } from './late-submission'
 import { parseSubmittedFiles } from '@/lib/exam-attachment'
 import type { SubmittedFile } from '@/lib/types'
 import type { ExerciseGroupContext } from '@/lib/exercise-group'
@@ -87,6 +87,8 @@ export interface FileAssignmentView {
   endAt: string | null
   status: string
   submission: { id: string; answerId: string; status: string; response: FileAssignmentResponse; score: number | null; submittedAt: string | null } | null
+  /** Same on-time/late classification the teacher's results page shows. */
+  timing?: SubmissionTiming
   withdrawalError: string | null
 }
 export function normalizeFileAssignmentLateSchedule(
@@ -129,13 +131,14 @@ export function fileAssignmentWithdrawalError(input: {
   endAt: string | null
   reviewed: boolean
 }, now = Date.now()): string | null {
-  if (input.reviewed || input.submissionStatus === 'graded') return 'ครูตรวจงานแล้ว จึงไม่สามารถถอนส่งได้'
+  if (input.reviewed || input.submissionStatus === 'graded') return 'ครูตรวจงานแล้ว จึงแก้ไขและส่งใหม่ไม่ได้'
   if (input.submissionMode === 'group') return 'งานกลุ่มส่งร่วมกันแล้ว หากต้องแก้ไขให้ติดต่อครูผู้สอน'
   if (input.submissionStatus !== 'submitted') return 'งานนี้ไม่ได้อยู่ในสถานะส่งแล้ว'
-  if (input.assignmentStatus !== 'published') return 'งานนี้ปิดรับแล้ว จึงไม่สามารถถอนส่งได้'
-  const deadlines = [input.dueAt, input.endAt].filter((value): value is string => Boolean(value))
-  if (deadlines.some(value => !Number.isFinite(Date.parse(value)) || Date.parse(value) <= now)) {
-    return 'พ้นกำหนดส่งแล้ว จึงไม่สามารถถอนส่งได้'
+  if (input.assignmentStatus !== 'published') return 'งานนี้ปิดรับแล้ว จึงแก้ไขและส่งใหม่ไม่ได้'
+  // Resubmitting is open until the hard close. Passing due_at only makes the
+  // new submitted_at late; the results page classifies it from that time.
+  if (input.endAt && (!Number.isFinite(Date.parse(input.endAt)) || Date.parse(input.endAt) <= now)) {
+    return 'งานนี้ปิดรับแล้ว จึงแก้ไขและส่งใหม่ไม่ได้'
   }
   return null
 }
