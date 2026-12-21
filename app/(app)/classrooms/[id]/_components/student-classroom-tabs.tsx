@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { classroomOverdueWork } from '@/lib/student-classroom-work'
 import { formatThaiDateTime } from '@/lib/thai-time'
+import { studentDeadline } from '@/lib/student-work-status'
 import type { AssignmentCategory } from '@/lib/assignment-categories'
 import type { StudentAssignmentRow } from './assignment-status'
 import { AssignmentList } from './assignment-list'
@@ -95,7 +96,7 @@ export function StudentClassroomTabs({ assignments, categories, classroomDescrip
                   }} className="mt-1 flex max-h-[min(13rem,calc(var(--available-height)-3rem))] flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-background/70">
                     {overdueWork.map(assignment => <li key={assignment.id}>
                       <p className="break-words font-medium">{assignment.title}</p>
-                      <p className="mt-0.5 opacity-80">กำหนดส่ง {assignment.end_at && formatThaiDateTime(assignment.end_at)}</p>
+                      <p className="mt-0.5 opacity-80">กำหนดส่ง {formatThaiDateTime(studentDeadline(assignment)!)}</p>
                     </li>)}
                   </ul>
                 </> : <p>ไม่มีงานค้างส่งที่เลยกำหนด</p>}

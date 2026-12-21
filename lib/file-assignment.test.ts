@@ -58,11 +58,19 @@ describe('file assignment withdrawal', () => {
     expect(fileAssignmentWithdrawalError({ ...valid, reviewed: true }, now)).toContain('ครูตรวจงานแล้ว')
     expect(fileAssignmentWithdrawalError({ ...valid, submissionStatus: 'graded' }, now)).toContain('ครูตรวจงานแล้ว')
   })
-  it('blocks at the exact due time, after close, and when already withdrawn', () => {
-    expect(fileAssignmentWithdrawalError(valid, Date.parse(valid.dueAt))).toContain('พ้นกำหนด')
+  it('keeps resubmission open after the due time; the new submission is classified late', () => {
+    expect(fileAssignmentWithdrawalError(valid, Date.parse(valid.dueAt))).toBeNull()
+    expect(fileAssignmentWithdrawalError(valid, Date.parse(valid.dueAt) + 30 * 60_000)).toBeNull()
+    expect(fileAssignmentWithdrawalError({ ...valid, endAt: null }, Date.parse('2027-01-01T00:00:00Z'))).toBeNull()
+  })
+  it('blocks at the exact close time, when closed, and when already withdrawn', () => {
+    expect(fileAssignmentWithdrawalError(valid, Date.parse(valid.endAt))).toContain('ปิดรับ')
     expect(fileAssignmentWithdrawalError({ ...valid, assignmentStatus: 'closed' }, now)).toContain('ปิดรับ')
     expect(fileAssignmentWithdrawalError({ ...valid, submissionStatus: 'in_progress' }, now)).toContain('ไม่ได้อยู่ในสถานะส่งแล้ว')
-    expect(fileAssignmentWithdrawalError({ ...valid, dueAt: 'invalid' }, now)).toContain('พ้นกำหนด')
+    expect(fileAssignmentWithdrawalError({ ...valid, endAt: 'invalid' }, now)).toContain('ปิดรับ')
+  })
+  it('still blocks group work, which is shared by every member', () => {
+    expect(fileAssignmentWithdrawalError({ ...valid, submissionMode: 'group' }, now)).toContain('งานกลุ่ม')
   })
 })
 

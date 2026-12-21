@@ -3,6 +3,7 @@ import { assignmentReachesStudent, linkReachesGroup, type AssignmentLinkReach } 
 import { computePassed } from '@/lib/grading'
 import { rescaleToDisplayMax, selectOfficialAttempt } from '@/lib/scoring'
 import { canStudentReviewAnswers, canStudentViewScore } from '@/lib/result-visibility'
+import { studentDeadline } from '@/lib/student-work-status'
 import type { StudentClassroom } from '../../classrooms/_components/student-view'
 import type { CalendarEvent } from './assignment-calendar'
 import type { StudentPracticeLibraryListItem } from '../../practice/_lib/student-landing-contract'
@@ -10,7 +11,7 @@ import type { StudentPracticeLibraryListItem } from '../../practice/_lib/student
 type WorkSettings = Pick<Assignment,
   'id' | 'classroom_id' | 'title' | 'type' | 'end_at' | 'duration_minutes' |
   'passing_type' | 'passing_value' | 'score_strategy' | 'display_max_score' | 'show_results'
->
+> & { due_at?: string | null }
 export type LearningAssignment = WorkSettings & { created_at?: string; assignment_classrooms: AssignmentLinkReach[] }
 export type LearningSubmission = Pick<Submission,
   'id' | 'assignment_id' | 'total_score' | 'max_score' | 'score_adjustment' |
@@ -128,7 +129,7 @@ export function buildStudentLearningData({ classrooms, assignments, submissions,
     return {
       id: a.id, title: a.title, type: a.type, classroom: rooms[0] ?? null,
       otherClassroomNames: rooms.slice(1).map(c => c.name),
-      endAt: a.end_at, assignedAt: a.created_at ?? null, durationMinutes: a.duration_minutes,
+      endAt: studentDeadline(a), assignedAt: a.created_at ?? null, durationMinutes: a.duration_minutes,
       inProgress: !doneIds.has(a.id) && inProgressIds.has(a.id), completed: doneIds.has(a.id), submissionId: previous?.id ?? null, hasPreviousAttempt: !!previous,
       pendingReview: previous?.pendingReview ?? false,
       previousScore: previous && !previous.pendingReview && canStudentViewScore(previous.assignments?.show_results, previous.assignments?.end_at, now)
@@ -153,9 +154,9 @@ export function buildStudentLearningData({ classrooms, assignments, submissions,
     classrooms: classrooms.filter(c => c.status === 'active'), pendingCountMap, pendingWork, completedWork, practiceWork, practiceError,
     urgentCount: pendingWork.filter(a => a.endAt && Date.parse(a.endAt) - now <= 3 * 86400000).length,
     doneCount: doneIds.size,
-    calendarEvents: visibleAssignments.filter(a => a.end_at).map(a => ({
+    calendarEvents: visibleAssignments.filter(a => studentDeadline(a)).map(a => ({
       id: a.id, title: a.title, classroomName: roomsFor(a).map(c => c.name).join(' · '),
-      endAt: a.end_at!, done: doneIds.has(a.id), submissionId: officialByAssignment.get(a.id)?.id ?? null,
+      endAt: studentDeadline(a)!, done: doneIds.has(a.id), submissionId: officialByAssignment.get(a.id)?.id ?? null,
     })),
     history: completed.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).map(s => {
       const canShow = canStudentViewScore(s.assignments?.show_results, s.assignments?.end_at, now)

@@ -55,6 +55,9 @@ const ASSIGNMENTS: StudentAssignmentRow[] = [
   { ...BASE, id: 'work-hidden', title: 'ข้อสอบที่ครูกำหนดไม่แสดงคะแนน', type: 'exam', max_attempts: 1, passing_type: null, show_results: 'never', attempts_used: 1, submission: { id: 'sub-hidden', status: 'graded', total_score: 17, max_score: 20 } },
   { ...BASE, id: 'work-after-due', title: 'ข้อสอบที่รอแสดงผลหลังปิดสอบ', type: 'exam', max_attempts: 1, passing_type: null, show_results: 'after_due', end_at: '2026-10-20T16:00:00+07:00', attempts_used: 1, submission: { id: 'sub-later', status: 'graded', total_score: 19, max_score: 20 } },
   { ...BASE, id: 'work-mastery', title: 'ทำถูกต่อเนื่องครบเงื่อนไขแล้ว', category_id: 'cat-group', completion_rule: 'streak', streak_target: 5, passing_type: null, completion_reached: true, attempts_used: 1, submission: { id: 'sub-mastery', status: 'graded', total_score: 7, max_score: 10 } },
+  // งานอัปโหลดไฟล์มีแค่กำหนดส่ง (due_at) ไม่มีเวลาปิดรับ — เลยกำหนดแล้วยังส่งได้ (ส่งช้า)
+  { ...BASE, id: 'work-file-due', title: 'ใบงานอัปโหลดไฟล์ · กำหนดส่งพรุ่งนี้', file_submission: true, category_id: null, passing_type: null, duration_minutes: null, question_ids: ['file'], due_at: '2026-10-15T16:00:00+07:00', end_at: null },
+  { ...BASE, id: 'work-file-late', title: 'ใบงานอัปโหลดไฟล์ · เลยกำหนด ส่งช้าได้', file_submission: true, category_id: null, passing_type: null, duration_minutes: null, question_ids: ['file'], due_at: '2026-10-12T16:00:00+07:00', end_at: null },
   { ...BASE, id: 'work-long', title: 'แบบฝึกหัดทบทวนหลักการประยุกต์ใช้แรงและกฎการเคลื่อนที่ในชีวิตประจำวันสำหรับนักเรียนที่ต้องการทบทวนเพิ่มเติม', category_id: null, end_at: null, duration_minutes: null, passing_type: null },
 ]
 

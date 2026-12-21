@@ -149,7 +149,7 @@ export default async function DashboardPage({ searchParams }: {
       .select('classroom_id, classrooms(id, name, description, status, classroom_type)')
       .eq('student_id', user.id),
     admin.from('submissions')
-      .select('id, assignment_id, total_score, max_score, score_adjustment, status, attempt_number, created_at, assignments(id, classroom_id, title, type, end_at, duration_minutes, passing_type, passing_value, score_strategy, display_max_score, show_results, classrooms(name))')
+      .select('id, assignment_id, total_score, max_score, score_adjustment, status, attempt_number, created_at, assignments(id, classroom_id, title, type, due_at, end_at, duration_minutes, passing_type, passing_value, score_strategy, display_max_score, show_results, classrooms(name))')
       .eq('student_id', user.id)
       .order('created_at', { ascending: false }),
     isPracticeLibraryEnabled(process.env)
@@ -165,7 +165,7 @@ export default async function DashboardPage({ searchParams }: {
   const [assignmentsRes, recentPostsRes, groupOf] = classroomIds.length > 0
     ? await Promise.all([
         admin.from('assignments')
-          .select('id, classroom_id, title, type, created_at, end_at, duration_minutes, passing_type, passing_value, score_strategy, display_max_score, show_results, assignment_classrooms!inner(classroom_id, group_ids)')
+          .select('id, classroom_id, title, type, created_at, due_at, end_at, duration_minutes, passing_type, passing_value, score_strategy, display_max_score, show_results, assignment_classrooms!inner(classroom_id, group_ids)')
           .in('assignment_classrooms.classroom_id', classroomIds)
           .eq('status', 'published')
           .order('end_at', { ascending: true, nullsFirst: false }),

@@ -8,6 +8,8 @@ export interface StudentAssignmentRow {
   random_question_count: number | null
   completion_rule?: string | null
   streak_target?: number | null
+  /** On-time line; students treat it as กำหนดส่ง before `end_at`. */
+  due_at?: string | null
   end_at: string | null
   duration_minutes: number | null
   type: string
