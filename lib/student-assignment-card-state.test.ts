@@ -64,3 +64,26 @@ describe('whole student assignment card navigation', () => {
     expect(state.statusLabel).toBe('ผ่านเงื่อนไขแล้ว')
   })
 })
+
+describe('file work resubmission from the card', () => {
+  const FILE: StudentAssignmentRow = { ...BASE, type: 'exercise', file_submission: true, max_attempts: 1, attempts_used: 1 }
+  it('opens the work page to edit and resend while waiting for review, even after its one numbered attempt', () => {
+    const state = studentAssignmentCardState({ ...FILE, submission: { ...FINISHED, status: 'submitted', pendingReview: true } }, now)
+    expect(state.canResubmit).toBe(true)
+    expect(state.canRetry).toBe(false)
+    expect(state.href).toBe('/assignments/work/take')
+    expect(state.actionLabel).toBe('ดูหรือแก้ไขแล้วส่งใหม่')
+  })
+  it('never promises resubmission for group work or after the hard close', () => {
+    const submission = { ...FINISHED, status: 'submitted', pendingReview: true }
+    for (const row of [{ ...FILE, group_submission: true }, { ...FILE, end_at: '2026-10-14T09:00:00+07:00' }]) {
+      expect(studentAssignmentCardState({ ...row, submission }, now)).toMatchObject({ allowsResubmission: false, canResubmit: false })
+      expect(studentAssignmentCardState({ ...row, submission: null, attempts_used: 0 }, now).allowsResubmission).toBe(false)
+    }
+  })
+  it('locks once the teacher has graded it', () => {
+    const state = studentAssignmentCardState({ ...FILE, submission: FINISHED }, now)
+    expect(state.canResubmit).toBe(false)
+    expect(state.href).toBe('/submissions/submission')
+  })
+})

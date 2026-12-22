@@ -1,4 +1,5 @@
 import type { Severity } from './calendar-display'
+import { formatThaiDateTime } from './thai-time'
 
 export const STUDENT_WORK_STATUS_LABEL: Record<Severity, string> = {
   overdue: 'เลยกำหนดส่งแล้ว',
@@ -18,6 +19,11 @@ export const STUDENT_WORK_STATUS_DESCRIPTION: Record<Severity, string> = {
  * time (e.g. งานอัปโหลดไฟล์) still has a deadline on every student surface. */
 export function studentDeadline(row: { due_at?: string | null; end_at?: string | null }): string | null {
   return row.due_at || row.end_at || null
+}
+
+/** Compact day + clock for student work cards, e.g. "20 ธ.ค. 69 16:00". */
+export function formatStudentDeadline(value: string): string {
+  return formatThaiDateTime(value, { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
 /** The same status scale drives calendar dots and classroom card borders. */
