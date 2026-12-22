@@ -10,16 +10,18 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { sortStudentWork, type StudentWorkDirection, type StudentWorkOrder } from '@/lib/student-work-sort'
 import { coverOf, parseDescription } from '../../classrooms/_components/classroom-meta'
-import { formatThaiDate, formatThaiDateTime } from '@/lib/thai-time'
+import { formatThaiDateTime } from '@/lib/thai-time'
+import { formatStudentDeadline } from '@/lib/student-work-status'
 import { cn } from '@/lib/utils'
 import type { StudentLearningData, StudentSummaryItem } from './student-learning-data'
 
 function dueInfo(endAt: string | null, now: number) {
   if (!endAt) return { label: 'ไม่มีกำหนดส่ง', variant: 'outline' as const }
   const diff = Date.parse(endAt) - now
-  if (diff < 0) return { label: 'เลยกำหนดส่งแล้ว', variant: 'statusDestructive' as const }
-  if (diff < 86400000) return { label: `เหลือ ${Math.max(1, Math.ceil(diff / 3600000))} ชม.`, variant: 'statusWarning' as const }
-  return { label: `ส่ง ${formatThaiDate(endAt, { dateStyle: 'short' })}`, variant: diff <= 3 * 86400000 ? 'statusWarning' as const : 'outline' as const }
+  const when = formatStudentDeadline(endAt)
+  if (diff < 0) return { label: `เลยกำหนด · ${when}`, variant: 'statusDestructive' as const }
+  if (diff < 86400000) return { label: `เหลือ ${Math.max(1, Math.ceil(diff / 3600000))} ชม. · ${when}`, variant: 'statusWarning' as const }
+  return { label: `ส่ง ${when}`, variant: diff <= 3 * 86400000 ? 'statusWarning' as const : 'outline' as const }
 }
 
 export function StudentWorkSummary({ data, now = Date.now() }: { data: StudentLearningData; now?: number }) {

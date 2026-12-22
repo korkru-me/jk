@@ -4,6 +4,8 @@ export interface StudentAssignmentRow {
   id: string
   title: string
   file_submission?: boolean
+  /** Group file work is shared by its members and cannot be reopened. */
+  group_submission?: boolean
   question_ids: string[]
   random_question_count: number | null
   completion_rule?: string | null

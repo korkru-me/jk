@@ -58,6 +58,7 @@ const ASSIGNMENTS: StudentAssignmentRow[] = [
   // งานอัปโหลดไฟล์มีแค่กำหนดส่ง (due_at) ไม่มีเวลาปิดรับ — เลยกำหนดแล้วยังส่งได้ (ส่งช้า)
   { ...BASE, id: 'work-file-due', title: 'ใบงานอัปโหลดไฟล์ · กำหนดส่งพรุ่งนี้', file_submission: true, category_id: null, passing_type: null, duration_minutes: null, question_ids: ['file'], due_at: '2026-10-15T16:00:00+07:00', end_at: null },
   { ...BASE, id: 'work-file-late', title: 'ใบงานอัปโหลดไฟล์ · เลยกำหนด ส่งช้าได้', file_submission: true, category_id: null, passing_type: null, duration_minutes: null, question_ids: ['file'], due_at: '2026-10-12T16:00:00+07:00', end_at: null },
+  { ...BASE, id: 'work-file-sent', title: 'ใบงานอัปโหลดไฟล์ · ส่งแล้ว รอครูตรวจ', file_submission: true, category_id: null, passing_type: null, duration_minutes: null, question_ids: ['file'], max_attempts: 1, attempts_used: 1, due_at: '2026-10-16T16:00:00+07:00', end_at: null, submission: { id: 'sub-file-sent', status: 'submitted', total_score: null, max_score: 10, pendingReview: true } },
   { ...BASE, id: 'work-long', title: 'แบบฝึกหัดทบทวนหลักการประยุกต์ใช้แรงและกฎการเคลื่อนที่ในชีวิตประจำวันสำหรับนักเรียนที่ต้องการทบทวนเพิ่มเติม', category_id: null, end_at: null, duration_minutes: null, passing_type: null },
 ]
 

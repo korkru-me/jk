@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { studentWorkSeverity, studentDeadline } from './student-work-status'
+import { formatStudentDeadline, studentWorkSeverity, studentDeadline } from './student-work-status'
 
 const now = Date.parse('2026-10-14T10:00:00+07:00')
 describe('shared student card and calendar urgency', () => {
@@ -28,5 +28,11 @@ describe('studentDeadline', () => {
   it('falls back to the close time, then to no deadline', () => {
     expect(studentDeadline({ end_at: '2026-12-25T10:00:00Z' })).toBe('2026-12-25T10:00:00Z')
     expect(studentDeadline({ due_at: null, end_at: null })).toBeNull()
+  })
+})
+
+describe('formatStudentDeadline', () => {
+  it('names the Thai day and clock time', () => {
+    expect(formatStudentDeadline('2026-12-20T09:00:00Z')).toBe('20 ธ.ค. 69 16:00')
   })
 })

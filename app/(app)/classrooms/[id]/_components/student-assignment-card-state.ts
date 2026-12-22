@@ -12,10 +12,17 @@ export function studentAssignmentCardState(a: StudentAssignmentRow, now = Date.n
   const remaining = limit == null ? null : Math.max(0, limit - a.attempts_used)
   const masteryComplete = completionChoiceFor(a) !== 'complete' && isCompleted(a)
   const canRetry = !a.has_in_progress && finished && (remaining == null || remaining > 0) && !masteryComplete
+  // File work keeps one answer that the student reopens ("แก้ไขและส่งใหม่")
+  // any number of times until the teacher grades it or the work closes — not a
+  // numbered retry. Mirrors fileAssignmentWithdrawalError; group work stays locked.
+  const closed = Boolean(a.end_at && Date.parse(a.end_at) <= now)
+  const allowsResubmission = Boolean(a.file_submission) && !a.group_submission && !closed && a.submission?.status !== 'graded'
+  const canResubmit = allowsResubmission && finished
   const passed = finished && !pendingReview ? computePassed(a.submission?.total_score ?? null, a.submission?.max_score ?? 0, a.passing_type, a.passing_value) : null
-  const href = a.has_in_progress || canRetry || !finished
+  const href = a.has_in_progress || canRetry || canResubmit || !finished
     ? `/assignments/${a.id}/take${a.type === 'exercise' && !a.file_submission && canRetry ? '?retry=1' : ''}` : `/submissions/${a.submission!.id}`
   const actionLabel = a.has_in_progress ? 'ทำต่อ'
+    : canResubmit ? 'ดูหรือแก้ไขแล้วส่งใหม่'
     : canRetry ? a.retry_scope === 'wrong_only' ? 'แก้ข้อที่ยังไม่เต็ม' : 'ลองใหม่'
     : !finished ? 'เปิดงาน'
     : canStudentReviewAnswers(a.show_results, a.end_at, now) ? 'ดูผลและเฉลย' : canShowScore ? 'ดูคะแนน' : 'ดูสถานะ'
@@ -25,7 +32,7 @@ export function studentAssignmentCardState(a: StudentAssignmentRow, now = Date.n
     : passed === false ? 'ยังไม่ผ่านเกณฑ์' : passed === true ? 'ผ่านเกณฑ์' : 'ส่งแล้ว'
 
   return {
-    href, actionLabel, finished, canRetry, remaining, canShowScore, statusLabel, pendingReview,
+    href, actionLabel, finished, canRetry, allowsResubmission, canResubmit, remaining, canShowScore, statusLabel, pendingReview,
     statusVariant: a.has_in_progress || pendingReview ? 'statusWarning' as const
       : canShowScore && passed === false && !masteryComplete ? 'statusDestructive' as const : 'statusSuccess' as const,
     score: finished && !pendingReview && canShowScore && a.submission?.total_score != null

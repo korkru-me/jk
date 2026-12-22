@@ -6,7 +6,7 @@ import { TYPE_CFG } from '@/lib/assignment-display'
 import { cn } from '@/lib/utils'
 import { assignmentSizeLabel } from '@/lib/assignment-size-label'
 import { formatPassingThreshold } from '@/lib/grading'
-import { formatThaiDate, formatThaiDateTime } from '@/lib/thai-time'
+import { formatThaiDateTime } from '@/lib/thai-time'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -16,7 +16,7 @@ import type { AssignmentCategory } from '@/lib/assignment-categories'
 import { isCompleted, type StudentAssignmentRow } from './assignment-status'
 import { studentAssignmentCardState } from './student-assignment-card-state'
 import { orderStudentClassroomWork } from '@/lib/student-classroom-work'
-import { studentDeadline, studentWorkSeverity, STUDENT_WORK_STATUS_DESCRIPTION } from '@/lib/student-work-status'
+import { formatStudentDeadline, studentDeadline, studentWorkSeverity, STUDENT_WORK_STATUS_DESCRIPTION } from '@/lib/student-work-status'
 import { SEVERITY_DOT } from '@/lib/calendar-display'
 import { WorkStatusLegend } from '@/components/student/work-status-legend'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -28,12 +28,14 @@ const TYPE_OPTIONS = [
   { value: 'all', label: 'ทุกประเภท' }, { value: 'exercise', label: 'แบบฝึกหัด' }, { value: 'exam', label: 'ข้อสอบ' }, { value: 'file', label: 'งานอัปโหลดไฟล์' },
 ] as const
 
-function dueInfo(endAt: string | null, now: number) {
-  if (!endAt) return { label: 'ไม่กำหนดส่ง', variant: 'outline' as const }
-  const diff = Date.parse(endAt) - now
-  if (diff < 0) return { label: 'เลยกำหนด', variant: 'statusDestructive' as const }
-  if (diff < 86400000) return { label: `เหลือ ${Math.max(1, Math.ceil(diff / 3600000))} ชม.`, variant: 'statusWarning' as const }
-  return { label: `ส่ง ${formatThaiDate(endAt, { dateStyle: 'short' })}`, variant: studentWorkSeverity(endAt, false, now) === 'soon' ? 'statusWarning' as const : 'outline' as const }
+/** Every card names the actual day and time, not only how urgent it is. */
+function dueInfo(deadline: string | null, now: number) {
+  if (!deadline) return { label: 'ไม่กำหนดส่ง', variant: 'outline' as const }
+  const diff = Date.parse(deadline) - now
+  const when = formatStudentDeadline(deadline)
+  if (diff < 0) return { label: `เลยกำหนด · ${when}`, variant: 'statusDestructive' as const }
+  if (diff < 86400000) return { label: `เหลือ ${Math.max(1, Math.ceil(diff / 3600000))} ชม. · ${when}`, variant: 'statusWarning' as const }
+  return { label: `ส่ง ${when}`, variant: studentWorkSeverity(deadline, false, now) === 'soon' ? 'statusWarning' as const : 'outline' as const }
 }
 
 export function AssignmentList({ assignments, categories, assignmentHrefs, initialNow, now: sharedNow }: {
@@ -106,7 +108,7 @@ export function AssignmentList({ assignments, categories, assignmentHrefs, initi
                     <span className="ml-auto shrink-0 text-xs font-medium text-foreground/75">{section.assignments.length} งาน</span>
                   </div>
                 )}
-                <div className="grid grid-cols-1 gap-2 @min-[30rem]:grid-cols-2 @min-[46rem]:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 @min-[30rem]:grid-cols-2">
                   {section.assignments.map(a => <StudentAssignmentCard key={a.id} assignment={a} now={now} href={assignmentHrefs?.[a.id]} />)}
                 </div>
               </section>
@@ -132,10 +134,11 @@ function StudentAssignmentCard({ assignment: a, now, href }: { assignment: Stude
   const compactSize = a.completion_rule === 'streak' && a.streak_target
     ? `ถูกติดกัน ${a.streak_target} ข้อ`
     : a.random_question_count ? `สุ่ม ${a.random_question_count} ข้อ` : sizeLabel
-  const attemptLabel = a.max_attempts != null ? `${a.attempts_used}/${a.max_attempts} ครั้ง` : null
+  const attemptLabel = a.file_submission ? (state.allowsResubmission ? 'ส่งใหม่ได้ไม่จำกัด' : null)
+    : a.max_attempts != null ? `${a.attempts_used}/${a.max_attempts} ครั้ง` : null
   const retryLabel = state.canRetry
     ? `${a.retry_scope === 'wrong_only' ? 'แก้ข้อที่ยังไม่เต็ม' : 'ทำซ้ำได้'}${state.remaining != null ? ` · เหลือ ${state.remaining} ครั้ง` : ''}`
-    : null
+    : state.canResubmit ? 'แก้ไขและส่งใหม่ได้จนกว่าครูตรวจ' : null
   const shortStatus = state.statusLabel.replace('ยังไม่ผ่านเกณฑ์', 'ยังไม่ผ่าน').replace('ผ่านเงื่อนไขแล้ว', 'ผ่านแล้ว')
   const details = [
     type.label, sizeLabel,
@@ -177,7 +180,7 @@ function StudentAssignmentCard({ assignment: a, now, href }: { assignment: Stude
               ? <Badge variant="statusWarning">{a.has_in_progress ? 'คะแนนเดิมรอตรวจ' : 'รอตรวจ'}</Badge>
               : !completed && shortStatus && <span className="min-w-0 truncate font-medium" title={state.statusLabel}>{shortStatus}</span>}
             {state.score && <span className="shrink-0 font-semibold">{a.has_in_progress ? 'เดิม ' : ''}{state.score.total}/{state.score.max}</span>}
-            {retryLabel ? <span className="min-w-0 truncate text-foreground/75" title={retryLabel}>{a.retry_scope === 'wrong_only' ? 'แก้ข้อเดิม' : 'ทำซ้ำได้'}{state.remaining != null ? ` อีก ${state.remaining} ครั้ง` : ''}</span>
+            {retryLabel ? <span className="min-w-0 truncate text-foreground/75" title={retryLabel}>{state.canResubmit ? 'แก้ไขส่งใหม่ได้' : a.retry_scope === 'wrong_only' ? 'แก้ข้อเดิม' : 'ทำซ้ำได้'}{!state.canResubmit && state.remaining != null ? ` อีก ${state.remaining} ครั้ง` : ''}</span>
               : !completed && !shortStatus && passingThreshold && <span className="min-w-0 truncate text-foreground/75">เกณฑ์ {passingThreshold}</span>}
           </div>
         </Card>
